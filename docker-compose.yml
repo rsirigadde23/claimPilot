@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: claimpilot-db
+    environment:
+      POSTGRES_DB: claimpilot
+      POSTGRES_USER: claimpilot
+      POSTGRES_PASSWORD: claimpilot
+    ports:
+      - "5432:5432"
+    volumes:
+      - claimpilot-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U claimpilot -d claimpilot"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  claimpilot-data:
