@@ -25,7 +25,7 @@ public class ClaimpilotApplication {
     public static void main(String[] args) {
         SpringApplication.run(ClaimpilotApplication.class, args);
 
-    }
+    }}
     // TEMPORARY EXPERIMENT: delete when done
 //    @Bean
 //    CommandLineRunner nPlusOneDemo(CustomerService customerService,
@@ -75,7 +75,7 @@ public class ClaimpilotApplication {
 //            System.out.println(">>> LIFECYCLE DONE: check claim_status_history in pgAdmin");
 //        };
 //    }
-}
+
 
 
 
