@@ -8,11 +8,15 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 
 @Entity
 @Table(name = "claims")
 public class Claim {
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
@@ -51,8 +55,12 @@ public class Claim {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    protected Claim() {
+    @OneToMany(mappedBy = "claim", cascade = CascadeType.ALL)
+    @OrderBy("changedAt ASC")
+    private List<ClaimStatusHistory> history = new ArrayList<>();
 
+    protected Claim() {
+        // Required by JPA
     }
 
     public Claim(Policy policy, String claimNumber, LocalDate incidentDate, String description,
@@ -62,8 +70,18 @@ public class Claim {
         this.incidentDate = incidentDate;
         this.description = description;
         this.claimedAmount = claimedAmount;
-        this.status = ClaimStatus.SUBMITTED;
+        changeStatus(ClaimStatus.SUBMITTED, "Claim submitted");   // first history entry: (none) → SUBMITTED
     }
+
+    // ---------- Business methods: the only ways a claim's status can change ----------
+
+    public void startReview() {
+        if (status != ClaimStatus.SUBMITTED) {
+            throw new IllegalStateException("Only submitted claims can be put under review");
+        }
+        changeStatus(ClaimStatus.UNDER_REVIEW, "Review started");
+    }
+
     public void approve(BigDecimal amount) {
         if (status != ClaimStatus.UNDER_REVIEW) {
             throw new IllegalStateException("Only claims under review can be approved");
@@ -72,82 +90,47 @@ public class Claim {
             throw new IllegalArgumentException("Approved amount can't exceed the claimed amount");
         }
         this.approvedAmount = amount;
-        this.status = ClaimStatus.APPROVED;
+        changeStatus(ClaimStatus.APPROVED, "Approved for " + amount);
     }
 
     public void reject(String reason) {
         if (status != ClaimStatus.UNDER_REVIEW) {
             throw new IllegalStateException("Only claims under review can be rejected");
         }
+        if (reason == null || reason.isBlank()) {
+            throw new IllegalArgumentException("A rejection reason is required");
+        }
         this.rejectionReason = reason;
-        this.status = ClaimStatus.REJECTED;
-    }
-    public UUID getId() {
-        return id;
+        changeStatus(ClaimStatus.REJECTED, reason);
     }
 
-    public Policy getPolicy() {
-        return policy;
+    public void markPaid() {
+        if (status != ClaimStatus.APPROVED) {
+            throw new IllegalStateException("Only approved claims can be paid");
+        }
+        changeStatus(ClaimStatus.PAID, "Payment sent");
     }
 
-    public String getClaimNumber() {
-        return claimNumber;
+    private void changeStatus(ClaimStatus newStatus, String note) {
+        history.add(new ClaimStatusHistory(this, this.status, newStatus, note));
+        this.status = newStatus;
     }
 
-    public LocalDate getIncidentDate() {
-        return incidentDate;
-    }
+    // ---------- Getters ----------
 
-    public String getDescription() {
-        return description;
-    }
+    public UUID getId() { return id; }
+    public Policy getPolicy() { return policy; }
+    public String getClaimNumber() { return claimNumber; }
+    public LocalDate getIncidentDate() { return incidentDate; }
+    public String getDescription() { return description; }
+    public BigDecimal getClaimedAmount() { return claimedAmount; }
+    public BigDecimal getApprovedAmount() { return approvedAmount; }
+    public ClaimStatus getStatus() { return status; }
+    public String getRejectionReason() { return rejectionReason; }
+    public Instant getSubmittedAt() { return submittedAt; }
+    public Instant getUpdatedAt() { return updatedAt; }
 
-    public BigDecimal getClaimedAmount() {
-        return claimedAmount;
-    }
-
-    public BigDecimal getApprovedAmount() {
-        return approvedAmount;
-    }
-
-    public ClaimStatus getStatus() {
-        return status;
-    }
-
-    public String getRejectionReason() {
-        return rejectionReason;
-    }
-
-    public Instant getSubmittedAt() {
-        return submittedAt;
-    }
-
-    public Instant getUpdatedAt() {
-        return updatedAt;
-    }
-
-
-    @Entity
-    @Table(name="claim_status_history")
-    public static class ClaimStatusHistory {
-        @Id
-        @GeneratedValue(strategy = GenerationType.UUID)
-        private UUID id;
-
-        @ManyToOne(fetch = FetchType.LAZY, optional = false)
-        @JoinColumn(name = "claim_id", nullable = false)
-        private Claim claim;
-
-        @Column(name = "to_status", nullable = false, length = 20)
-        private String toStatus;
-
-        @Column(name="note", length = 1000)
-        private String note;
-
-        @Column (name="changed_at", nullable=false)
-        private Instant changedAt;
-
+    public List<ClaimStatusHistory> getHistory() {
+        return Collections.unmodifiableList(history);
     }
 }
-
-

@@ -1,7 +1,23 @@
 package com.claimpilot;
 
+import com.claimpilot.claim.Claim;
+import com.claimpilot.claim.ClaimRepository;
+import com.claimpilot.customer.Customer;
+import com.claimpilot.customer.CustomerService;
+import com.claimpilot.policy.Policy;
+import com.claimpilot.policy.PolicyRepository;
+import com.claimpilot.policy.PolicyType;
+import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.annotation.Bean;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 
 @SpringBootApplication
 public class ClaimpilotApplication {
@@ -10,8 +26,58 @@ public class ClaimpilotApplication {
         SpringApplication.run(ClaimpilotApplication.class, args);
 
     }
-
+    // TEMPORARY EXPERIMENT: delete when done
+//    @Bean
+//    CommandLineRunner nPlusOneDemo(CustomerService customerService,
+//                                   PolicyRepository policies,
+//                                   ClaimRepository claims,
+//                                   TransactionTemplate tx) {
+//        return args -> {
+//            // ---------- SETUP: 1 customer, 3 policies, 1 claim on each ----------
+//            Customer asha = customerService.register(new Customer(
+//                    "Asha", "Rao", "asha@example.com", "425-555-0100", LocalDate.of(1990, 5, 1)));
+//
+//            List<Claim> saved = new ArrayList<>();
+//            for (int i = 1; i <= 3; i++) {
+//                Policy policy = policies.save(new Policy(asha, "POL-00000" + i, PolicyType.AUTO,
+//                        new BigDecimal("10000.00"), new BigDecimal("500.00"),
+//                        LocalDate.of(2026, 1, 1), LocalDate.of(2027, 1, 1)));
+//                saved.add(claims.save(new Claim(policy, "CLM-2026-00000" + i,
+//                        LocalDate.of(2026, 11, 20), "Test claim " + i, new BigDecimal("2500.00"))));
+//            }
+//            UUID firstClaimId = saved.get(0).getId();
+//            System.out.println(">>> SETUP DONE: 3 policies, 3 claims");
+//
+//            // ---------- 1. THE PROBLEM: findAll(), then touch each claim's policy ----------
+//            System.out.println(">>> N+1 PROBLEM: findAll()");
+//            tx.executeWithoutResult(status -> {
+//                for (Claim c : claims.findAll()) {
+//                    System.out.println(">>>   " + c.getClaimNumber() + " -> " + c.getPolicy().getPolicyNumber());
+//                }
+//            });
+//
+//            // ---------- 2. THE FIX: load claims and policies together ----------
+//            System.out.println(">>> FIXED: findAllWithPolicy()");
+//            tx.executeWithoutResult(status -> {
+//                for (Claim c : claims.findAllWithPolicy()) {
+//                    System.out.println(">>>   " + c.getClaimNumber() + " -> " + c.getPolicy().getPolicyNumber());
+//                }
+//            });
+//
+//            // ---------- 3. BONUS: the claim's full lifecycle records its own history ----------
+//            tx.executeWithoutResult(status -> {
+//                Claim first = claims.findById(firstClaimId).orElseThrow();
+//                first.startReview();
+//                first.approve(new BigDecimal("2000.00"));
+//                first.markPaid();
+//                // No save() call: Hibernate saves the changes itself when the transaction ends
+//            });
+//            System.out.println(">>> LIFECYCLE DONE: check claim_status_history in pgAdmin");
+//        };
+//    }
 }
+
+
 
 //package com.claimpilot;
 //
