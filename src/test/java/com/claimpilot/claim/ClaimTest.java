@@ -84,4 +84,40 @@ class ClaimTest {
         assertThatThrownBy(() -> claim.getHistory().clear())
                 .isInstanceOf(UnsupportedOperationException.class);
     }
+
+    @Test
+    void approvedClaimCannotBeApprovedAgain(){
+        //Arrange: walk the claim to get approved
+        claim.startReview();
+        claim.approve(new BigDecimal("500.00"));
+
+        //act + assert: approving again must be refused
+        assertThatThrownBy(()-> claim.approve(new BigDecimal("500.00"))).isInstanceOf(IllegalStateException.class);
+        assertThat(claim.getStatus()).isEqualTo(ClaimStatus.APPROVED);
+    }
+    @Test
+    void paidClaimCannotStartReview(){
+    claim.startReview();
+    claim.approve(new BigDecimal("500.00"));
+    claim.markPaid();
+
+        // Act + Assert: startReview() must be refused
+        assertThatThrownBy(() -> claim.startReview())
+                .isInstanceOf(IllegalStateException.class);
+
+        // Assert: nothing changed
+        assertThat(claim.getStatus()).isEqualTo(ClaimStatus.PAID);
+    }
+
+    @Test
+    void rejectedClaimCannotBeMarkPaid(){
+        claim.startReview();
+        claim.reject("Not covered");
+
+        assertThatThrownBy(()-> claim.markPaid()).isInstanceOf(IllegalStateException.class);
+
+        assertThat(claim.getStatus()).isEqualTo(ClaimStatus.REJECTED);
+
+    }
+
 }
