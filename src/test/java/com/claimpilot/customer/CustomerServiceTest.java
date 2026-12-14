@@ -9,6 +9,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -41,6 +42,21 @@ class CustomerServiceTest {
         verify(customerRepository, never()).save(any());
     }
 
+    @Test
+    void registerSavesNewCustomerWithLowercaseEmail() {
+        // Arrange: the email is new, and save() returns what it's given
+        when(customerRepository.existsByEmail("asha@example.com")).thenReturn(false);
+        when(customerRepository.save(any(Customer.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        // Act
+        CustomerResponse response = customerService.register(validRequest());
+
+        // Assert: the response is correct, and save() was called
+        assertThat(response.email()).isEqualTo("asha@example.com");
+        assertThat(response.firstName()).isEqualTo("Asha");
+        verify(customerRepository).save(any(Customer.class));
+    }
     private CreateCustomerRequest validRequest() {
         return new CreateCustomerRequest("Asha", "Rao", "Asha@Example.COM",
                 "425-555-0100", LocalDate.of(1990, 5, 1));
