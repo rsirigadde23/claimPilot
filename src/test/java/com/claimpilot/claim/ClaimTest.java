@@ -5,6 +5,9 @@ import com.claimpilot.policy.Policy;
 import com.claimpilot.policy.PolicyType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -26,6 +29,42 @@ class ClaimTest {
         claim = new Claim(policy, "CLM-2026-000001", LocalDate.of(2026, 11, 20),
                 "Rear-ended at a stop light", new BigDecimal("1000.00"));
     }
+
+    // ----- Helpers -----
+
+    /** Walks the fresh SUBMITTED claim to the given state using its real methods (the matrix ROW). */
+    private void walkTo(ClaimStatus target) {
+        switch (target) {
+            case SUBMITTED -> { }
+            case UNDER_REVIEW -> claim.startReview();
+            case APPROVED -> {
+                claim.startReview();
+                claim.approve(new BigDecimal("500.00"));
+            }
+            case REJECTED -> {
+                claim.startReview();
+                claim.reject("Not covered");
+            }
+            case PAID -> {
+                claim.startReview();
+                claim.approve(new BigDecimal("500.00"));
+                claim.markPaid();
+            }
+        }
+    }
+
+    /** Runs one action by name, always with valid inputs, so only the state can cause a refusal (the matrix COLUMN). */
+    private void perform(String action) {
+        switch (action) {
+            case "startReview" -> claim.startReview();
+            case "approve" -> claim.approve(new BigDecimal("500.00"));
+            case "reject" -> claim.reject("Not covered");
+            case "markPaid" -> claim.markPaid();
+            default -> throw new IllegalArgumentException("Unknown action: " + action);
+        }
+    }
+
+    // ----- Rule tests -----
 
     @Test
     void newClaimStartsSubmittedWithOneHistoryEntry() {
@@ -52,16 +91,8 @@ class ClaimTest {
     }
 
     @Test
-    void approveBeforeReviewThrowsIllegalState() {
-        assertThatThrownBy(() -> claim.approve(new BigDecimal("800.00")))
-                .isInstanceOf(IllegalStateException.class);
-
-        assertThat(claim.getStatus()).isEqualTo(ClaimStatus.SUBMITTED);
-    }
-
-    @Test
     void approveAboveClaimedAmountThrowsIllegalArgument() {
-        claim.startReview();
+        walkTo(ClaimStatus.UNDER_REVIEW);
 
         assertThatThrownBy(() -> claim.approve(new BigDecimal("1000.01")))
                 .isInstanceOf(IllegalArgumentException.class);
@@ -71,7 +102,7 @@ class ClaimTest {
 
     @Test
     void rejectWithBlankReasonThrowsIllegalArgument() {
-        claim.startReview();
+        walkTo(ClaimStatus.UNDER_REVIEW);
 
         assertThatThrownBy(() -> claim.reject("   "))
                 .isInstanceOf(IllegalArgumentException.class);
@@ -85,39 +116,52 @@ class ClaimTest {
                 .isInstanceOf(UnsupportedOperationException.class);
     }
 
-    @Test
-    void approvedClaimCannotBeApprovedAgain(){
-        //Arrange: walk the claim to get approved
-        claim.startReview();
-        claim.approve(new BigDecimal("500.00"));
-
-        //act + assert: approving again must be refused
-        assertThatThrownBy(()-> claim.approve(new BigDecimal("500.00"))).isInstanceOf(IllegalStateException.class);
-        assertThat(claim.getStatus()).isEqualTo(ClaimStatus.APPROVED);
+    @ParameterizedTest
+    @EnumSource(ClaimStatus.class)
+    void walkToReachesEveryState(ClaimStatus state) {
+        walkTo(state);
+        assertThat(claim.getStatus()).isEqualTo(state);
     }
-    @Test
-    void paidClaimCannotStartReview(){
-    claim.startReview();
-    claim.approve(new BigDecimal("500.00"));
-    claim.markPaid();
 
-        // Act + Assert: startReview() must be refused
-        assertThatThrownBy(() -> claim.startReview())
+    // ----- Transition matrix: every state × every action -----
+
+    @ParameterizedTest(name = "{0} --{1}--> {2}")
+    @CsvSource({
+            "SUBMITTED,    startReview, UNDER_REVIEW",
+            "UNDER_REVIEW, approve,     APPROVED",
+            "UNDER_REVIEW, reject,      REJECTED",
+            "APPROVED,     markPaid,    PAID"
+    })
+    void allowedTransitions(ClaimStatus from, String action, ClaimStatus expected) {
+        walkTo(from);
+        perform(action);
+        assertThat(claim.getStatus()).isEqualTo(expected);
+    }
+
+    @ParameterizedTest(name = "{0} --{1}--> refused")
+    @CsvSource({
+            "SUBMITTED,    approve",
+            "SUBMITTED,    reject",
+            "SUBMITTED,    markPaid",
+            "UNDER_REVIEW, startReview",
+            "UNDER_REVIEW, markPaid",
+            "APPROVED,     startReview",
+            "APPROVED,     approve",
+            "APPROVED,     reject",
+            "REJECTED,     startReview",
+            "REJECTED,     approve",
+            "REJECTED,     reject",
+            "REJECTED,     markPaid",
+            "PAID,         startReview",
+            "PAID,         approve",
+            "PAID,         reject",
+            "PAID,         markPaid"
+    })
+    void forbiddenTransitions(ClaimStatus from, String action) {
+        walkTo(from);
+
+        assertThatThrownBy(() -> perform(action))
                 .isInstanceOf(IllegalStateException.class);
-
-        // Assert: nothing changed
-        assertThat(claim.getStatus()).isEqualTo(ClaimStatus.PAID);
+        assertThat(claim.getStatus()).isEqualTo(from);
     }
-
-    @Test
-    void rejectedClaimCannotBeMarkPaid(){
-        claim.startReview();
-        claim.reject("Not covered");
-
-        assertThatThrownBy(()-> claim.markPaid()).isInstanceOf(IllegalStateException.class);
-
-        assertThat(claim.getStatus()).isEqualTo(ClaimStatus.REJECTED);
-
-    }
-
 }
