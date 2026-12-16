@@ -7,9 +7,11 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
+import java.util.Optional;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -57,6 +59,20 @@ class CustomerServiceTest {
         assertThat(response.firstName()).isEqualTo("Asha");
         verify(customerRepository).save(any(Customer.class));
     }
+
+    @Test
+    void findByIdMapsFoundCustomer(){
+        UUID id  = UUID.randomUUID();
+        Customer customer = new Customer("rush","sai","sai@gmail.com","123-244-3333", LocalDate.of(2000,12,1));
+        // YOU: program the fake so that findById(id) returns Optional.of(customer)
+        when(customerRepository.findById(id)).thenReturn(Optional.of(customer));
+
+        //Act
+        Optional<CustomerResponse> result = customerService.findById(id);
+        assertThat(result).isPresent();
+        assertThat(result.get().email()).isEqualTo("sai@gmail.com");
+    }
+
     private CreateCustomerRequest validRequest() {
         return new CreateCustomerRequest("Asha", "Rao", "Asha@Example.COM",
                 "425-555-0100", LocalDate.of(1990, 5, 1));
