@@ -1,5 +1,7 @@
 package com.claimpilot.customer;
 
+import com.claimpilot.common.DuplicateResourceException;
+import com.claimpilot.common.ResourceNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -10,12 +12,10 @@ import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
 
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class CustomerServiceTest {
@@ -37,7 +37,7 @@ class CustomerServiceTest {
 
         // Act + Assert: register must be refused
         assertThatThrownBy(() -> customerService.register(validRequest()))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(DuplicateResourceException.class)
                 .hasMessageContaining("asha@example.com");
 
         // Assert: nothing was saved
@@ -61,16 +61,34 @@ class CustomerServiceTest {
     }
 
     @Test
-    void findByIdMapsFoundCustomer(){
+    void getByIdMapsFoundCustomer(){
         UUID id  = UUID.randomUUID();
         Customer customer = new Customer("rush","sai","sai@gmail.com","123-244-3333", LocalDate.of(2000,12,1));
         // YOU: program the fake so that findById(id) returns Optional.of(customer)
         when(customerRepository.findById(id)).thenReturn(Optional.of(customer));
 
+        //ACT
+        CustomerResponse result = customerService.getById(id);
+
+        //ASSERT
+        assertThat(result.email()).isEqualTo("sai@gmail.com");
+
         //Act
-        Optional<CustomerResponse> result = customerService.findById(id);
-        assertThat(result).isPresent();
-        assertThat(result.get().email()).isEqualTo("sai@gmail.com");
+//        Optional<CustomerResponse> result = customerService.findById(id);
+//        assertThat(result).isPresent();
+//        assertThat(result.get().email()).isEqualTo("sai@gmail.com");
+    }
+
+    @Test
+    void getByIdThrowsWhenCustomerMissing() {
+        // Arrange
+        UUID id = UUID.randomUUID();
+        when(customerRepository.findById(id)).thenReturn(Optional.empty());
+
+        // Act + Assert
+        assertThatThrownBy(() -> customerService.getById(id))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessageContaining(id.toString());
     }
 
     private CreateCustomerRequest validRequest() {

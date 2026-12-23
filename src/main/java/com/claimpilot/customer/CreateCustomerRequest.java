@@ -19,7 +19,7 @@ public record CreateCustomerRequest(
         String email,
 
         @NotBlank(message = "Phone number required")
-        @Size(max=20,message = "Email must be at most 20 characters")
+        @Size(max=20,message = "Phone must be at most {max} characters")
         String phone,
 
         @NotNull(message = "Date of Birth is required")

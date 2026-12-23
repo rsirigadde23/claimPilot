@@ -22,6 +22,8 @@ public class CustomerController {
         this.customerService = customerService;
     }
 
+    // POST /api/customers → 201 Created + Location header
+    // (400 for invalid input and 409 for a duplicate email come from the global handler)
     @PostMapping
     public ResponseEntity<CustomerResponse> create(@Valid @RequestBody CreateCustomerRequest request) {
         CustomerResponse created = customerService.register(request);
@@ -30,8 +32,10 @@ public class CustomerController {
                 .body(created);
     }
 
+    // GET /api/customers/{id} → 200 OK with the customer
+    // (404 for an unknown id comes from the global handler)
     @GetMapping("/{id}")
-    public ResponseEntity<CustomerResponse> getById(@PathVariable UUID id) {
-        return ResponseEntity.of(customerService.findById(id));
+    public CustomerResponse getById(@PathVariable UUID id) {
+        return customerService.getById(id);
     }
 }

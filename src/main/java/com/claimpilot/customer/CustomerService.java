@@ -5,7 +5,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 import java.util.UUID;
-
+import com.claimpilot.common.DuplicateResourceException;
+import com.claimpilot.common.ResourceNotFoundException;
 @Service    // 1. Label it, so Spring creates it (a bean)
 public class CustomerService {
 
@@ -36,17 +37,22 @@ public class CustomerService {
 
         // Business rule: check the NORMALIZED email
         if (customerRepository.existsByEmail(customer.getEmail())) {
-            throw new IllegalArgumentException("Email already registered: " + customer.getEmail());
+//            throw new IllegalArgumentException("Email already registered: " + customer.getEmail());
+            // before:
+
+// after:
+            throw new DuplicateResourceException("Email already registered: " + customer.getEmail());
         }
+
 
         Customer saved = customerRepository.save(customer);
         return customerMapper.toResponse(saved);   // entity → DTO, inside the transaction
     }
 
-    // NEW: read-only lookup. Returns an empty Optional if no customer has this id
-    @Transactional(readOnly = true)   // nothing changes, so Hibernate skips dirty checking
-    public Optional<CustomerResponse> findById(UUID id) {
+    @Transactional(readOnly = true)
+    public CustomerResponse getById(UUID id) {
         return customerRepository.findById(id)
-                .map(customerMapper::toResponse);   // if found, convert it; if empty, stay empty
+                .map(customerMapper::toResponse)
+                .orElseThrow(() -> new ResourceNotFoundException("Customer", id));
     }
 }
