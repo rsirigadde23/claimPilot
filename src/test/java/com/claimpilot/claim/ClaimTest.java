@@ -1,8 +1,7 @@
 package com.claimpilot.claim;
-
-import com.claimpilot.customer.Customer;
 import com.claimpilot.policy.Policy;
 import com.claimpilot.policy.PolicyType;
+import com.claimpilot.customer.Customer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

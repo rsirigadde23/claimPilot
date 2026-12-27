@@ -59,6 +59,25 @@ public class Policy {
     public Policy(Customer customer,String policyNumber,PolicyType type,BigDecimal coverageLimit,
                   BigDecimal deductible,LocalDate startDate, LocalDate endDate
                   ){
+
+        // ----- Guard clauses: reject invalid values before storing anything -----
+        if (coverageLimit.signum() <= 0) {
+            throw new IllegalArgumentException("Coverage limit must be greater than 0");
+        }
+
+        if (deductible.signum() < 0){
+            throw new IllegalArgumentException("Deductible can't be negative");
+        }
+
+        if (deductible.compareTo(coverageLimit) >= 0) {
+            throw new IllegalArgumentException("Deductible must be less than the coverage limit\"");
+        }
+
+        if(!endDate.isAfter(startDate)){
+            throw new IllegalArgumentException("End date must be after the start date");
+
+        }
+
         this.customer = customer;
         this.policyNumber = policyNumber;
         this.type = type;
