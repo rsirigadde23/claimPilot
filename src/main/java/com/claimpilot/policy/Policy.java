@@ -49,7 +49,7 @@ public class Policy {
     private Instant createdAt;
 
     @UpdateTimestamp
-    @Column(name = "updated_at", nullable = false, updatable = false)
+    @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
     protected Policy(){
@@ -70,7 +70,7 @@ public class Policy {
     }
 
     public UUID getId() {return id; }
-    public Customer customer(){return customer;}
+    public Customer getCustomer(){return customer;}
     public String getPolicyNumber(){return policyNumber;}
     public PolicyType getType(){ return type;}
     public BigDecimal getCoverageLimit(){return coverageLimit;}
